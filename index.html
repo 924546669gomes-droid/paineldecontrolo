@@ -17,7 +17,6 @@ input{box-sizing:border-box;width:100%;margin:12px 0;padding:13px 16px;border:1p
 <section id="panel" hidden><div class="stats" id="tabs"></div><input id="q" type="search" placeholder="Pesquisar" aria-label="Pesquisar"><div id="list"></div></section>
 </main><script type="module">
 const V='https://www.gstatic.com/firebasejs/10.14.1/firebase-';
-const ADMIN='924546669gomes@gmail.com';
 const [app,A,F]=await Promise.all(['app','auth','firestore'].map(n=>import(V+n+'.js')));
 const i=app.initializeApp({apiKey:'AIzaSyASzpnQeuOrttYSsb4eHFQ74kha9lwZ0ZA',authDomain:'vibely-9f177.firebaseapp.com',projectId:'vibely-9f177',appId:'1:860081568620:web:4d1784ee5ae14f13d61149'});
 const auth=A.getAuth(i),db=F.getFirestore(i),$=id=>document.getElementById(id);
@@ -38,9 +37,11 @@ async function open(k){tab=k;rows=[];tabs();render();try{const c=F.collection(db
 async function remove(r){if(!confirm('Apagar de vez?'))return;try{if(tab==='posts'){const s=await F.getDocs(F.collection(db,'posts',r.id,'comments'));await Promise.all(s.docs.map(d=>F.deleteDoc(d.ref)))}await F.deleteDoc(F.doc(db,tab,r.id));counts[tab]--;open(tab)}catch(e){$('msg').textContent='Não foi possível apagar. Confirma as regras no Firebase.'}}
 async function count(){for(const k of Object.keys(SETS)){try{counts[k]=(await F.getCountFromServer(F.collection(db,k))).data().count}catch(e){fail()}}tabs()}
 $('q').oninput=render;
-A.onAuthStateChanged(auth,u=>{const ok=u?.email===ADMIN&&u.emailVerified;$('panel').hidden=!ok;
+A.onAuthStateChanged(auth,async u=>{$('panel').hidden=true;let ok=false;
+if(u){$('msg').textContent='A verificar o acesso…';try{ok=(await F.getDoc(F.doc(db,'admins',u.email))).exists()}catch(e){}if(auth.currentUser!==u)return}
+$('panel').hidden=!ok;
 label($('auth'),u?'logout':'login',u?'Sair':'Entrar');
 $('auth').onclick=()=>u?A.signOut(auth):A.signInWithPopup(auth,new A.GoogleAuthProvider()).catch(e=>$('msg').textContent='Não foi possível entrar: '+e.code);
-$('msg').textContent=ok?'':u?'Esta conta não é administradora: '+u.email:'Entra com a conta do administrador.';
+$('msg').textContent=ok?'':u?'Sem acesso. Falta este e-mail na coleção admins: '+u.email:'Entra com a conta do administrador.';
 if(ok){count();open(tab)}else{rows=[];$('list').replaceChildren()}});
 </script></body></html>
